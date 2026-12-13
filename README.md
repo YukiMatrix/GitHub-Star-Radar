@@ -22,3 +22,11 @@ node refresh.mjs
 ## English
 
 Explore the 30 public GitHub repositories with the most star events each day. Browse a rolling 60-day archive, compare seven-day trends, and save favorites in your browser. Daily counts use Asia/Shanghai time and measure star events, not net changes.
+
+## 在线访问与更新
+
+[打开 GitHub Star Radar](https://yukimatrix.github.io/GitHub-Star-Radar/) · [查看工作流](https://github.com/YukiMatrix/GitHub-Star-Radar/actions)
+
+GitHub Actions 每天北京时间 09:17 更新，15:17 再次检查上游数据和待补资料。也可在 Actions 页面手动运行。推送到 main 时直接发布 dist 目录。上游延迟导致刷新失败时，线上继续显示上次成功发布的榜单。
+
+项目代码采用 [MIT 许可证](LICENSE)。仓库介绍及截图归各自项目作者所有。

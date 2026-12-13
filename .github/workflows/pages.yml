@@ -1,0 +1,51 @@
+name: Update rankings and deploy Pages
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 1,7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: radar-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test refresh.test.mjs
+      - name: Refresh archive
+        if: github.event_name != 'push'
+        run: |
+          node refresh.mjs
+          git add dist/rankings.js
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Refresh daily Star rankings'
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
