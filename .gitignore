@@ -1,0 +1,5 @@
+.openai/
+.env
+.env.*
+dist/rankings.tmp
+node_modules/

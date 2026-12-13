@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="按北京时间归档的 GitHub 每日新增 Star 前 30 名。">
+  <title>GitHub 每日 Star 榜</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Barlow+Condensed:wght@600;700;800;900&amp;family=Chivo:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=sticky-board">
+  <script defer src="rankings.js"></script>
+  <script defer src="app.js?v=sticky-board"></script>
+</head>
+<body class="effects-on">
+  <header class="mast"><div class="wrap mast-inner"><a class="brand" href="./"><span class="brand-symbol" aria-hidden="true"></span><span class="brand-wordmark">STAR 榜</span></a><nav aria-label="页面导航"><a href="./" id="nav-ranking">榜单</a><a href="?view=favorites" id="nav-favorites">收藏</a></nav></div></header>
+  <main class="wrap">
+    <section class="intro" id="intro">
+      <canvas class="skyline" aria-hidden="true"></canvas>
+      <div class="headline">
+        <h1>GitHub <em>Star</em> <b>榜</b></h1>
+        <p>按北京时间统计公开仓库每日新增的 Star。</p>
+        <div class="daily-sum" hidden><span>前 30 名合计新增</span><strong></strong><span>Star</span></div>
+      </div>
+      <div class="date-control"><span id="date-label">榜单日期</span><button type="button" id="date-left" aria-label="向左翻看日期">‹</button><div id="date-rail" role="group" aria-labelledby="date-label"></div><button type="button" id="date-right" aria-label="向右翻看日期">›</button><button type="button" id="date-latest">回到最新</button></div>
+    </section>
+    <div class="board">
+    <aside class="board-sidebar" aria-label="榜单概览">
+    <section id="leaders-panel" class="leaders-panel" aria-labelledby="leaders-title" hidden>
+      <div class="leaders-heading">
+        <h2 id="leaders-title">当日领跑</h2>
+        <span>新增 Star</span>
+      </div>
+      <ol id="leaders"></ol>
+    </section>
+    <section id="trend-panel" class="trend-panel" aria-labelledby="trend-title" hidden>
+      <div class="leaders-heading">
+        <h2 id="trend-title">7 日星势</h2>
+        <span>每日前 30 名新增合计</span>
+      </div>
+      <div id="trend-days" class="trend-days"></div>
+    </section>
+    <div id="discovery"></div>
+    </aside>
+    <section class="rankings" aria-labelledby="edition">
+      <div class="section-head"><h2 id="edition">每日排名</h2><span class="count-heading">总 Star / 新增 Star</span></div>
+      <p id="status" role="status"></p>
+      <ol id="projects"></ol>
+    </section>
+    </div>
+    <p id="storage-status" class="storage-status" role="status" hidden></p>
+    <footer>按公开 Star 事件计数，统计窗口为北京时间 00:00 至次日 00:00。榜单保留最近 60 个完整自然日。<br>项目简介和截图来自 GitHub 仓库，排名数据来自 <a href="https://www.gharchive.org/">GH Archive</a>。</footer>
+  </main>
+  <template id="project-template">
+    <li>
+      <canvas class="row-light" aria-hidden="true"></canvas>
+      <span class="rank" aria-hidden="true"></span>
+      <div class="repo"><h3><a target="_blank" rel="noopener noreferrer"></a></h3><p></p><div class="screens"></div></div>
+      <div class="project-actions">
+        <span class="total-stars"></span>
+        <strong class="stars"></strong>
+        <button class="favorite" type="button" aria-pressed="false"><span class="favorite-icon" aria-hidden="true">☆</span><span class="favorite-label">收藏</span></button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>
