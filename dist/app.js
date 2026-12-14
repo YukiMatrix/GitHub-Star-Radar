@@ -100,7 +100,7 @@ function renderDiscovery(date, projects) {
     container.append(section);
   }
   const missing = '缺少昨日榜单，暂无法比较。';
-  panel('radar','新进榜','昨日榜外 → 今日前 30',previous ? today.filter(p => !p.previous) : [],
+  panel('radar','新进榜','昨日榜外 → 今日前 50',previous ? today.filter(p => !p.previous) : [],
     p => '第 '+p.rank+' 名',previous ? '今天没有新进榜项目。' : missing);
   panel('boost','排名跃升','较昨日提升名次',today.filter(p => p.previous > p.rank)
     .sort((a,b) => (b.previous-b.rank)-(a.previous-a.rank)),
@@ -256,7 +256,7 @@ if (!favoritesView && trendDays.length) {
   for (const {date, total} of trendDays) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.setAttribute('aria-label', date + ' 前 30 名合计新增 ' + number.format(total) + ' 个 Star');
+    button.setAttribute('aria-label', date + ' 前 50 名合计新增 ' + number.format(total) + ' 个 Star');
     const tooltip = document.createElement('span');
     tooltip.className = 'trend-tooltip';
     tooltip.setAttribute('aria-hidden', 'true');
@@ -289,6 +289,73 @@ if (!favoritesView && trendDays.length) {
 
 const readPrefix = 'github-star-radar:read:';
 const readDays = new Set();
+const legacyDays = new Set();
+const modeKey = 'github-star-radar:unread-only';
+const unreadButton = document.querySelector('#only-unread');
+const allButton = document.querySelector('#show-all');
+const fold = document.querySelector('#fold-read');
+const counts = document.querySelector('#read-count');
+let unreadOnly = true;
+let expanded = false;
+try {
+  unreadOnly = localStorage.getItem(modeKey) !== 'all';
+} catch {
+  // Keep the default in private browsing.
+}
+
+function updateCounts(total, seen) {
+  counts.textContent = '共 ' + total + ' 项 · 未读 ' + (total - seen) + ' · 已浏览 ' + seen;
+}
+
+function filterProjects() {
+  const seen = new Set();
+  for (const day of dates) {
+    const limit = readDays.has(day) ? rankings[day].length : legacyDays.has(day) ? 30 : 0;
+    for (const item of rankings[day].slice(0, limit)) seen.add(item.repo.toLowerCase());
+  }
+  let repeated = 0;
+  const projects = rankings[selectedDate];
+  projects.forEach((project, index) => {
+    const read = seen.has(project.repo.toLowerCase());
+    if (read) repeated++;
+    list.children[index].hidden = unreadOnly && read;
+    list.children[index].classList.toggle('seen', read);
+  });
+  expanded = false;
+  document.querySelector('#read-tools').hidden = false;
+  unreadButton.setAttribute('aria-pressed', String(unreadOnly));
+  allButton.setAttribute('aria-pressed', String(!unreadOnly));
+  updateCounts(projects.length, repeated);
+  fold.hidden = !unreadOnly || !repeated;
+  fold.textContent = '展开已浏览的 ' + repeated + ' 个项目 ↓';
+  fold.setAttribute('aria-expanded', 'false');
+  status.textContent = unreadOnly && repeated === projects.length ? '当天项目已全部浏览' : '';
+}
+
+function setMode(value) {
+  unreadOnly = value;
+  try { localStorage.setItem(modeKey, value ? 'unread' : 'all'); } catch {}
+  filterProjects();
+}
+unreadButton.addEventListener('click', () => setMode(true));
+allButton.addEventListener('click', () => setMode(false));
+
+function toggleSeen() {
+  expanded = !expanded;
+  const seen = [...list.querySelectorAll('.seen')];
+  for (const row of seen) row.hidden = !expanded;
+  fold.textContent = expanded ? '收起已浏览项目 ↑' : '展开已浏览的 ' + seen.length + ' 个项目 ↓';
+  fold.setAttribute('aria-expanded', String(expanded));
+  status.textContent = !expanded && seen.length === list.children.length ? '当天项目已全部浏览' : '';
+}
+fold.addEventListener('click', () => {
+  toggleSeen();
+  if (expanded) list.querySelector('.seen')?.scrollIntoView({block:'center'});
+});
+document.querySelector('.board-sidebar').addEventListener('click', event => {
+  const anchor = event.target.closest('a[href^="#rank-"]');
+  if (anchor && document.querySelector(anchor.hash)?.hidden) toggleSeen();
+});
 const readMarker = document.createElement('span');
 readMarker.className = 'read-marker';
 readMarker.setAttribute('role', 'status');
@@ -307,7 +374,10 @@ function displayReadState(date) {
 function loadReadDays() {
   for (const date of dates) {
     try {
-      if (localStorage.getItem(readPrefix + date)) readDays.add(date);
+      const saved = localStorage.getItem(readPrefix + date);
+      if (saved === '1') legacyDays.add(date);
+      else legacyDays.delete(date);
+      if (saved === '50') readDays.add(date);
       else readDays.delete(date);
     } catch {
       // Keep the in-memory state when browser storage is blocked.
@@ -322,9 +392,10 @@ const readObserver = new IntersectionObserver(entries => {
       readMarker.getBoundingClientRect().bottom <= 0) return;
   readObserver.disconnect();
   readDays.add(selectedDate);
+  updateCounts(list.children.length, list.children.length);
   displayReadState(selectedDate);
   try {
-    localStorage.setItem(readPrefix + selectedDate, '1');
+    localStorage.setItem(readPrefix + selectedDate, '50');
   } catch {
     readMarker.textContent = '✓ 已读（仅本次浏览）';
   }
@@ -435,13 +506,17 @@ function render() {
   if (!favoritesView && projects.length) {
     readMarker.dataset.date = date;
     list.after(readMarker);
+    filterProjects();
     displayReadState(date);
     if (!readDays.has(date)) readObserver.observe(readMarker);
   }
 }
 
 window.addEventListener('storage', event => {
-  if (!favoritesView && (!event.key || event.key.startsWith(readPrefix))) loadReadDays();
+  if (!favoritesView && (!event.key || event.key.startsWith(readPrefix))) {
+    loadReadDays();
+    if (selectedDate) filterProjects();
+  }
   if (event.key !== storageKey && event.key !== null) return;
   favorites = readFavorites();
   render();

@@ -1,6 +1,6 @@
 # GitHub Star Radar
 
-按北京时间追踪每天新增 Star 最多的 30 个 GitHub 公开仓库。切换日期、查看中文简介和项目截图，或从七日趋势中发现持续上榜的项目。
+按北京时间追踪每天新增 Star 最多的 50 个 GitHub 公开仓库。切换日期、查看中文简介和项目截图，或从七日趋势中发现持续上榜的项目。
 
 [打开 GitHub Star Radar](https://yukimatrix.github.io/GitHub-Star-Radar/) · [查看工作流](https://github.com/YukiMatrix/GitHub-Star-Radar/actions)
 
@@ -8,9 +8,11 @@
 
 ## 浏览榜单
 
+- 默认只看未读，已读日期中出现过的仓库会自动折叠，原始名次保留。点击「全部」可按名次查看完整榜单。阅读记录和筛选偏好保存在当前浏览器中。
+
 - 拖动日期栏或滚动鼠标滚轮查看最近 60 个完整自然日，点击「回到最新」返回最近一期。
 - 点击项目行打开 GitHub 仓库。截图可单独查看，收藏保存在当前浏览器和站点中。
-- 「新进榜」与「排名跃升」对比前一天的前 30 名。「七日常客」统计含所选日在内七天的上榜次数。
+- 「新进榜」与「排名跃升」对比前一天的前 50 名。「七日常客」统计含所选日在内七天的上榜次数。
 
 ### 榜单与趋势
 
@@ -37,7 +39,7 @@ node refresh.mjs
 
 ## English
 
-Explore the 30 public GitHub repositories with the most star events each day. Browse a rolling 60-day archive, compare seven-day trends, and save favorites in your browser. Daily counts use Asia/Shanghai time and measure star events, not net changes.
+Explore the 50 public GitHub repositories with the most star events each day. Browse a rolling 60-day archive, compare seven-day trends, and save favorites in your browser. Daily counts use Asia/Shanghai time and measure star events, not net changes.
 
 ## 在线访问与更新
 

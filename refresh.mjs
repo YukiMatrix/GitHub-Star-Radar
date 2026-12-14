@@ -2,7 +2,12 @@ import { readFile, writeFile, rename } from 'node:fs/promises';
 
 const retentionDays = 60;
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date());
-const todayUtc = Date.parse(today + 'T00:00:00Z');
+const watermark = (await query("SELECT max(created_at) FROM github_events WHERE event_type = 'WatchEvent'")).trim();
+const latestEvent = new Date(watermark.replace(' ', 'T') + 'Z');
+if (!Number.isFinite(latestEvent.getTime())) throw new Error('无效的事件时间');
+const sourceDay = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai'}).format(latestEvent);
+const endDay = sourceDay < today ? sourceDay : today;
+const todayUtc = Date.parse(endDay + 'T00:00:00Z');
 const windowDates = Array.from({length: retentionDays}, (_, index) =>
   new Date(todayUtc - (retentionDays - index) * 86400000).toISOString().slice(0, 10)
 );
@@ -25,10 +30,10 @@ SELECT toDate(created_at, 'Asia/Shanghai') AS day, repo_name AS repo, count() AS
 FROM github_events
 WHERE event_type = 'WatchEvent'
   AND created_at >= toDateTime('${first} 00:00:00', 'Asia/Shanghai')
-  AND created_at < toDateTime('${today} 00:00:00', 'Asia/Shanghai')
+  AND created_at < toDateTime('${endDay} 00:00:00', 'Asia/Shanghai')
 GROUP BY day, repo
 ORDER BY day, stars DESC, repo
-LIMIT 30 BY day
+LIMIT 50 BY day
 FORMAT JSONEachRow`;
 async function query(sql) {
   const url = 'https://play.clickhouse.com/?' + new URLSearchParams({user: 'play', query: sql});
@@ -41,12 +46,9 @@ async function query(sql) {
     }
   }
 }
-const watermark = (await query("SELECT max(created_at) FROM github_events WHERE event_type = 'WatchEvent'")).trim();
-if (Date.parse(watermark.replace(' ', 'T') + 'Z') < Date.parse(today + 'T00:00:00+08:00')) {
-  throw new Error('GitHub 事件源尚未覆盖昨天的完整统计窗口');
-}
+if (Object.keys(archive).some(day => day >= endDay)) throw new Error('上游事件延迟，保留已有榜单');
 const rows = (await query(sql)).trim().split('\n').filter(Boolean).map(JSON.parse);
-const newRows = rows.filter(({day}) => !archive[day]);
+const newRows = rows.filter(({day}) => archive[day]?.length !== 50);
 const retainedProjects = windowDates.flatMap(day => archive[day] ?? []);
 const knownProjects = Object.values(archive).flat();
 const metadata = new Map(knownProjects.filter(row =>
@@ -56,7 +58,7 @@ const retry = retainedProjects.filter(row => row.metadataStatus === 'pending');
 const legacy = [...new Set(retainedProjects.filter(row =>
   !row.metadataStatus && !row.description && !row.screenshots.length && !metadata.has(row.repo)
 ).map(row => row.repo))].slice(0, 12);
-const pending = [...new Set([...newRows.map(row => row.repo), ...retry.map(row => row.repo), ...legacy])]
+const pending = [...new Set([...newRows.filter(row => !archive[row.day]?.some(old => old.repo === row.repo) || !metadata.has(row.repo)).map(row => row.repo), ...retry.map(row => row.repo), ...legacy])]
   .filter(repo => !metadata.has(repo) || metadata.get(repo).metadataStatus !== 'unavailable');
 const missingTotals = [...metadata.values()].filter(project =>
   project.totalStars === undefined && project.metadataStatus !== 'unavailable'
@@ -121,14 +123,14 @@ await Promise.all(Array.from({length: 8}, async () => {
 }));
 const additions = Object.groupBy(newRows, row => row.day);
 for (const [day, projects] of Object.entries(additions)) {
-  if (projects.length !== 30) throw new Error(`${day} 榜单只有 ${projects.length} 个项目`);
+  if (projects.length !== 50) throw new Error(`${day} 榜单只有 ${projects.length} 个项目`);
   archive[day] = projects.map(({repo, stars}) => {
     const { description, screenshots, metadataStatus, descriptionZh, totalStars } = metadata.get(repo);
     return {repo, stars: Number(stars), description, screenshots, metadataStatus, descriptionZh, totalStars};
   });
 }
 for (const day of windowDates) {
-  if (archive[day]?.length !== 30) throw new Error(day + ' 榜单缺失或不足 30 项');
+  if (archive[day]?.length !== 50) throw new Error(day + ' 榜单缺失或不足 50 项');
 }
 const retained = Object.fromEntries(windowDates.map(day => [day, archive[day]]));
 const pruned = Object.keys(archive).length - windowDates.length;

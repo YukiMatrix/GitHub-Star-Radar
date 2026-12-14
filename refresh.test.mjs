@@ -17,8 +17,8 @@ test('保存完整榜单并重试临时失败的资料和翻译', async t => {
   const file = join(root, 'dist', 'rankings.js');
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date());
   const day = offset => new Date(Date.parse(today + 'T00:00:00Z') + offset * 86400000).toISOString().slice(0, 10);
-  const projects = Array.from({ length: 30 }, (_, i) => ({
-    repo: 'fixture/project-' + i, stars: 30 - i,
+  const projects = Array.from({ length: 50 }, (_, i) => ({
+    repo: 'fixture/project-' + i, stars: 50 - i,
     description: '已有简介', descriptionZh: '已有简介', screenshots: [], totalStars: 900
   }));
   const archive = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [day(i - 61), projects]));
@@ -56,7 +56,7 @@ test('保存完整榜单并重试临时失败的资料和翻译', async t => {
   let saved = await read();
   assert.equal(Object.keys(saved).length, 60);
   assert.equal(saved[day(-61)], undefined);
-  assert.equal(saved[day(-1)].length, 30);
+  assert.equal(saved[day(-1)].length, 50);
   assert.equal(saved[day(-1)][0].metadataStatus, 'pending');
   assert.equal(saved[day(-1)][1].translationPending, true);
   assert.equal(saved[day(-1)][1].totalStars, 1234);
