@@ -589,3 +589,15 @@ body::after {
     #projects .repo p { max-width:90ch; }
   }
 }
+
+#date-rail button { display:grid; align-content:center; justify-items:center; }
+#date-rail .is-read::after, #edition.is-read::after {
+  content:"✓ 已读"; color:#59f5ca; font:600 11px/1.25 system-ui,sans-serif;
+}
+#date-rail .is-read[aria-pressed=true]::after { color:#154538; }
+#edition.is-read::after { margin-left:8px; white-space:nowrap; }
+.read-marker { display:block; min-height:2px; color:#59f5ca; text-align:center; font-size:14px; }
+.read-marker:not(:empty) { padding:12px; border-top:1px solid #285351; }
+@media(max-width:520px) {
+  .section-head:has(.is-read) .count-heading { display:none; }
+}

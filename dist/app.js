@@ -287,7 +287,60 @@ if (!favoritesView && trendDays.length) {
   document.querySelector('#trend-panel').hidden = false;
 }
 
+const readPrefix = 'github-star-radar:read:';
+const readDays = new Set();
+const readMarker = document.createElement('span');
+readMarker.className = 'read-marker';
+readMarker.setAttribute('role', 'status');
+
+function displayReadState(date) {
+  const read = readDays.has(date);
+  const button = dateButtons.get(date);
+  button.classList.toggle('is-read', read);
+  button.setAttribute('aria-label', read ? date + ' 已读' : date);
+  if (date === selectedDate) {
+    document.querySelector('#edition').classList.toggle('is-read', read);
+    readMarker.textContent = read ? '✓ 当日榜单已读' : '';
+  }
+}
+
+function loadReadDays() {
+  for (const date of dates) {
+    try {
+      if (localStorage.getItem(readPrefix + date)) readDays.add(date);
+      else readDays.delete(date);
+    } catch {
+      // Keep the in-memory state when browser storage is blocked.
+    }
+    displayReadState(date);
+  }
+}
+
+const readObserver = new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting) || document.hidden ||
+      readMarker.dataset.date !== selectedDate || readMarker.getBoundingClientRect().top >= innerHeight ||
+      readMarker.getBoundingClientRect().bottom <= 0) return;
+  readObserver.disconnect();
+  readDays.add(selectedDate);
+  displayReadState(selectedDate);
+  try {
+    localStorage.setItem(readPrefix + selectedDate, '1');
+  } catch {
+    readMarker.textContent = '✓ 已读（仅本次浏览）';
+  }
+});
+if (!favoritesView) {
+  loadReadDays();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && readMarker.isConnected && !readDays.has(selectedDate)) {
+      readObserver.disconnect();
+      readObserver.observe(readMarker);
+    }
+  });
+}
+
 function render() {
+  readObserver.disconnect();
   const date = selectedDate;
   const projects = favoritesView
     ? [...favorites.values()].reverse().map(project => latestProjects.get(project.repo.toLowerCase()) ?? project)
@@ -379,9 +432,16 @@ function render() {
     rows.append(entry);
   });
   list.append(rows);
+  if (!favoritesView && projects.length) {
+    readMarker.dataset.date = date;
+    list.after(readMarker);
+    displayReadState(date);
+    if (!readDays.has(date)) readObserver.observe(readMarker);
+  }
 }
 
 window.addEventListener('storage', event => {
+  if (!favoritesView && (!event.key || event.key.startsWith(readPrefix))) loadReadDays();
   if (event.key !== storageKey && event.key !== null) return;
   favorites = readFavorites();
   render();
